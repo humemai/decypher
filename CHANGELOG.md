@@ -40,6 +40,10 @@ are marked **Breaking** below.
 
 ### Fixed
 
+- **Breaking:** `RETURN *` after `SHOW … YIELD` is kept. `ReturnBody` in
+  `ast::schema` has a new `star` field, printed as in `Return`. Before,
+  `SHOW INDEXES YIELD name RETURN *` printed as `… RETURN ` and
+  `RETURN *, name AS n` as `RETURN name AS n` (#204).
 - **Breaking:** `FINISH` keeps the updating clauses before it. Before,
   `MATCH (n) SET n.x = 1 FINISH` printed as `MATCH (n) FINISH`, and the HIR
   had no `Set`; the same for `CREATE`, `MERGE`, `DELETE`, `REMOVE` and

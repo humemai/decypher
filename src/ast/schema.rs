@@ -199,6 +199,8 @@ pub enum ShowKind {
 pub struct ReturnBody {
     /// `true` when `RETURN DISTINCT`.
     pub distinct: bool,
+    /// `true` when `RETURN *` (all yielded columns).
+    pub star: bool,
     /// The projection items.
     pub items: Vec<crate::ast::clause::ProjectionItem>,
     /// Optional `ORDER BY`.

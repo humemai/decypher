@@ -975,6 +975,32 @@ fn rt_use_clauses() {
     }
 }
 
+/// Round-trip `RETURN *` after `SHOW … YIELD` (#204).
+///
+/// Unit: `ToCypher::to_cypher` / `parse`
+/// Precondition: `SHOW` commands whose `RETURN` starts with `*`, alone, with
+///               further items, and with `DISTINCT`, `ORDER BY` and `LIMIT`.
+/// Expectation: The text is unchanged and the AST keeps the star; before,
+///              `RETURN *` printed as `RETURN ` and `RETURN *, name AS n` as
+///              `RETURN name AS n`.
+#[test]
+fn rt_show_return_star() {
+    for query in [
+        "SHOW INDEXES YIELD name, type, labelsOrTypes, properties RETURN *;",
+        "SHOW CONSTRAINTS YIELD name RETURN *;",
+        "SHOW INDEXES YIELD name RETURN *, name AS n;",
+        "SHOW FUNCTIONS YIELD name RETURN DISTINCT * ORDER BY name LIMIT 1;",
+    ] {
+        roundtrip(query);
+        check!(parse(query).unwrap().to_cypher() == query);
+        let parsed = parse(query).unwrap();
+        let Some(decypher::ast::QueryBody::Show(show)) = parsed.statements.first() else {
+            panic!("not a SHOW command: {query}");
+        };
+        check!(show.return_clause.as_ref().is_some_and(|r| r.star));
+    }
+}
+
 /// `IF EXISTS` follows the name in `DROP INDEX` / `DROP CONSTRAINT`; printing
 /// it before the name produced a statement that no longer parsed.
 #[test]
